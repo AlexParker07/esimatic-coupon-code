@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>eSIMatic Travel Data Planner 🌍</title>
+  <meta name="description" content="A free interactive eSIMatic travel data planner that estimates how much eSIM data you may need for your next trip." />
+  <style>
+    :root{
+      --bg:#0f172a; --card:#1e293b; --line:#334155;
+      --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --accent-2:#16a34a;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; min-height:100vh; font-family:Arial,Helvetica,sans-serif;
+      background:radial-gradient(1200px 600px at 50% -10%,#1b2740,transparent),var(--bg);
+      color:var(--text); display:flex; flex-direction:column; align-items:center; padding:24px;
+    }
+    h1{font-size:clamp(24px,5vw,38px); margin:32px 0 4px; text-align:center}
+    .sub{color:var(--muted); margin:0 0 28px; text-align:center; max-width:620px; line-height:1.5}
+    .card{
+      background:var(--card); border:1px solid var(--line); border-radius:16px;
+      padding:28px; width:100%; max-width:460px; text-align:left;
+      box-shadow:0 20px 40px rgba(0,0,0,.35);
+    }
+    label{display:block; font-size:13px; color:var(--muted); margin:14px 0 6px}
+    input, select{
+      width:100%; padding:12px 14px; border-radius:10px; border:1px solid var(--line);
+      background:#0f1a2e; color:var(--text); font-size:16px;
+    }
+    .stats{display:flex; gap:12px; margin:22px 0}
+    .stat{flex:1; background:#0f1a2e; border:1px solid var(--line); border-radius:12px; padding:16px 10px; text-align:center}
+    .stat .label{font-size:13px; color:var(--muted); margin-bottom:6px}
+    .stat .value{font-size:26px; font-weight:700}
+    button{
+      width:100%; padding:14px 20px; border:none; border-radius:10px; cursor:pointer;
+      font-size:16px; font-weight:700; color:#04210f; background:var(--accent-2);
+      transition:transform .05s ease, background .2s ease;
+    }
+    button:hover{background:#15803d}
+    button:active{transform:translateY(1px)}
+    .reset{margin-top:10px; background:transparent; color:var(--muted); font-weight:500; font-size:13px}
+    .reset:hover{background:transparent; color:var(--text)}
+    .tip{color:var(--muted); font-size:13px; line-height:1.5; margin:14px 0 0}
+    .cta{
+      display:block; margin:18px auto 0; max-width:460px; width:100%; text-decoration:none;
+      background:var(--accent); color:#07111f; font-weight:700; text-align:center;
+      padding:14px 18px; border-radius:10px;
+    }
+    .cta:hover{filter:brightness(1.05)}
+    footer{color:var(--muted); font-size:12px; margin-top:28px; max-width:560px; text-align:center; line-height:1.5}
+  </style>
+</head>
+<body>
+  <h1>🌍 eSIMatic Travel Data Planner</h1>
+  <p class="sub">Estimate how much prepaid eSIM data you may need before your trip. Your last plan is saved in your browser.</p>
+
+  <div class="card">
+    <label for="days">Trip length in days</label>
+    <input id="days" type="number" min="1" max="365" value="7" />
+
+    <label for="usage">Daily mobile data style</label>
+    <select id="usage">
+      <option value="0.4">Light: maps, chat, email</option>
+      <option value="1.2" selected>Standard: maps, social, browsing</option>
+      <option value="2.5">Heavy: hotspot, video, work apps</option>
+      <option value="4">Power user: remote work + streaming</option>
+    </select>
+
+    <label for="buffer">Safety buffer</label>
+    <select id="buffer">
+      <option value="1">No buffer</option>
+      <option value="1.15" selected>15% buffer</option>
+      <option value="1.3">30% buffer</option>
+    </select>
+
+    <div class="stats">
+      <div class="stat"><div class="label">📶 Estimated data</div><div class="value" id="gb">10 GB</div></div>
+      <div class="stat"><div class="label">🎁 7% code</div><div class="value" id="code">AFFNINJA7</div></div>
+    </div>
+
+    <button id="saveBtn">Save This Travel Estimate</button>
+    <button class="reset" id="resetBtn">Reset planner</button>
+    <p class="tip" id="tip">Tip: choose a little more data if you plan to use hotspot or video calls.</p>
+  </div>
+
+  <a class="cta" href="https://esimninja.com/go/esimatic" target="_blank" rel="noopener sponsored">
+    🎁 Get eSIMatic: 7% OFF with AFFNINJA7 →
+  </a>
+
+  <footer>
+    Built for travelers comparing eSIMatic data plans. This page contains an affiliate link — we may earn a commission at no extra cost to you. Not affiliated with or endorsed by eSIMatic.
+  </footer>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const read = (key, fallback) => {
+      const value = localStorage.getItem(key);
+      return value === null ? fallback : value;
+    };
+
+    function roundPlan(gb){
+      const commonPlans = [1, 3, 5, 10, 20, 50, 100];
+      return commonPlans.find(plan => plan >= gb) || Math.ceil(gb);
+    }
+
+    function calculate(){
+      const days = Math.max(1, parseInt($("days").value || "1", 10));
+      const usage = parseFloat($("usage").value);
+      const buffer = parseFloat($("buffer").value);
+      const estimated = days * usage * buffer;
+      const recommended = roundPlan(estimated);
+
+      $("gb").innerText = recommended + " GB";
+
+      let tip = "Tip: choose a little more data if you plan to use hotspot or video calls.";
+      if (recommended <= 3) tip = "Tip: a small country eSIM may be enough for light trips.";
+      if (recommended >= 20) tip = "Tip: compare larger global bundles or day plans for heavy use.";
+      if (recommended >= 50) tip = "Tip: heavy travelers should check coverage, validity, and hotspot needs carefully.";
+      $("tip").innerText = tip;
+    }
+
+    function saveEstimate(){
+      localStorage.setItem("esimatic_days", $("days").value);
+      localStorage.setItem("esimatic_usage", $("usage").value);
+      localStorage.setItem("esimatic_buffer", $("buffer").value);
+      calculate();
+      $("saveBtn").innerText = "Saved ✓";
+      setTimeout(() => $("saveBtn").innerText = "Save This Travel Estimate", 1200);
+    }
+
+    function resetPlanner(){
+      if (!confirm("Reset your saved eSIMatic travel estimate?")) return;
+      localStorage.removeItem("esimatic_days");
+      localStorage.removeItem("esimatic_usage");
+      localStorage.removeItem("esimatic_buffer");
+      $("days").value = "7";
+      $("usage").value = "1.2";
+      $("buffer").value = "1.15";
+      calculate();
+    }
+
+    $("days").value = read("esimatic_days", "7");
+    $("usage").value = read("esimatic_usage", "1.2");
+    $("buffer").value = read("esimatic_buffer", "1.15");
+
+    ["days","usage","buffer"].forEach(id => $(id).addEventListener("input", calculate));
+    $("saveBtn").addEventListener("click", saveEstimate);
+    $("resetBtn").addEventListener("click", resetPlanner);
+    calculate();
+  </script>
+</body>
+</html>
